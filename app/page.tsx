@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
+import { mediaUrl } from '@/lib/media'
 
 export const revalidate = 3600
 
@@ -39,7 +40,7 @@ async function stats() {
           .eq('series_id', s.id)
           .eq('platform', 'secular')
           .not('cover_url', 'is', null)
-          .like('cover_url', 'http%')
+          .or('cover_url.like.http%,cover_url.like./img/%')
           .order('book_number')
           .limit(5),
       ),
@@ -54,7 +55,7 @@ async function stats() {
     const shelves = FEATURED_SERIES.map((s, i) => ({
       id: s.id,
       name: s.name,
-      covers: (featured[i]?.data ?? []) as Cover[],
+      covers: ((featured[i]?.data ?? []) as Cover[]).map(c => ({ ...c, cover_url: mediaUrl(c.cover_url) ?? c.cover_url })),
     })).filter(s => s.covers.length > 0)
 
     return {
