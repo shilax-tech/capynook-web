@@ -1,20 +1,21 @@
 import { createClient } from '@/lib/supabase/server'
+import { fetchB2Object } from '@/lib/b2'
+import { mediaUrl } from '@/lib/media'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
 
-// Interior pictures live in the public storage bucket "interior-art" at <book id>/,
+// Interior pictures live in Backblaze B2 under "interior-art/<book id>/",
 // with a manifest.json listing which paragraph each picture goes after.
 // Paragraphs are counted the same way the picture generator counted them: non-empty lines, from 0.
 type Picture = { after: number; src: string; alt: string }
 
 async function getPictures(bookId: string): Promise<Picture[]> {
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/interior-art/${bookId}`
   try {
-    const res = await fetch(`${base}/manifest.json`, { next: { revalidate: 3600 } })
+    const res = await fetchB2Object(`interior-art/${bookId}/manifest.json`)
     if (!res.ok) return []
     const items = (await res.json()) as Picture[]
-    return items.map(p => ({ ...p, src: `${base}/${p.src}` }))
+    return items.map(p => ({ ...p, src: `/img/interior-art/${bookId}/${p.src}` }))
   } catch {
     return []
   }
@@ -35,6 +36,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   // No sign-in and no paywall: every book is open to anyone. Reading progress was tied to
   // a user account, so it is no longer recorded.
   const series = book.series as any
+  const coverSrc = mediaUrl(book.cover_url)
   const pictures = book.content ? await getPictures(book.id) : []
   const paragraphs: string[] = String(book.content ?? '').split('\n').filter((p: string) => p.trim())
 
@@ -51,8 +53,8 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
       </div>
 
       <div className="max-w-2xl mx-auto px-6 py-10">
-        {book.cover_url && (
-          <img src={book.cover_url} alt={book.title}
+        {coverSrc && (
+          <img src={coverSrc} alt={book.title}
             className="w-40 mx-auto rounded-2xl shadow-md mb-8" />
         )}
         <div className="book-content bg-white rounded-3xl shadow-sm p-8 sm:p-12">

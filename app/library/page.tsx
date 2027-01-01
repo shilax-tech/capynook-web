@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { mediaUrl } from '@/lib/media'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -202,7 +203,7 @@ export default async function LibraryPage({
                 {book.cover_url ? (
                   <div className="relative aspect-[2/3]">
                     <Image
-                      src={book.cover_url}
+                      src={mediaUrl(book.cover_url) ?? book.cover_url}
                       alt={book.title}
                       fill
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
